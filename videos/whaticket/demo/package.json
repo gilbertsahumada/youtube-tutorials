@@ -1,0 +1,15 @@
+{
+  "name": "whaticket-api-demo",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.6.0"
+  },
+  "scripts": {
+    "me": "node --env-file=.env src/me.js",
+    "ids": "node --env-file=.env src/ids.js",
+    "send": "node --env-file=.env src/send.js",
+    "reply": "node --env-file=.env src/reply.js",
+    "check": "node --check src/client.js && node --check src/me.js && node --check src/ids.js && node --check src/send.js && node --check src/reply.js"
+  }
+}

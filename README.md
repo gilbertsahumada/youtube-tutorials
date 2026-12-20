@@ -24,6 +24,7 @@ videos/
   jev/                            → TypeScript, terminal interactiva y lote de 100 reportes
   jev-primitivas/                  → ejemplos de Choice, Score, Noul y Box
   backend-practico/                → 10 prompts en inglés para revisar tu backend, en dos videos
+  whaticket/                       → API REST de Whaticket: token, cURL y envío desde Node
 ```
 
 ## Videos
@@ -46,6 +47,7 @@ videos/
 | 14 | Primitivas de Jev: Choice, Score, Noul y Box | [`videos/jev-primitivas`](videos/jev-primitivas) | Solicitudes de texto e imagen para explorar las primitivas | Por agregar |
 | 15 | 5 decisiones para construir una API confiable | [`videos/backend-practico`](videos/backend-practico) | Prompts en inglés para revisar idempotencia, errores, JWT, versionado y documentación | Por agregar |
 | 16 | Por qué tu backend se vuelve lento y devuelve datos incorrectos | [`videos/backend-practico`](videos/backend-practico) | Prompts en inglés para revisar paginación, N+1, caché, rate limiting y consistencia | Por agregar |
+| 17 | API de WhatsApp para desarrolladores con Whaticket | [`videos/whaticket`](videos/whaticket) | Token, prueba en la documentación, primer envío con cURL y el mismo envío desde Node | Por agregar |
 
 > La numeración sigue el orden del índice, no necesariamente el de publicación. Los enlaces pendientes se completarán después.
 
@@ -58,7 +60,7 @@ git clone https://github.com/gilbertsahumada/youtube-tutorials.git
 cd youtube-tutorials/videos/<carpeta-del-video>
 ```
 
-Las demos basadas en scripts requieren **Node.js 20 o superior** y **Bash** (macOS, Linux o WSL; los scripts no corren en Windows nativo). Cada video indica si necesita Claude Code, Codex o Pi. Company Brain requiere Node.js 22.13 o superior. La demo de Cloudflare Workers requiere Node.js 22 o 24 actualizado. Jev requiere Node.js 22.19 o superior.
+Las demos basadas en scripts requieren **Node.js 20 o superior** y **Bash** (macOS, Linux o WSL; los scripts no corren en Windows nativo). Cada video indica si necesita Claude Code, Codex o Pi. Company Brain requiere Node.js 22.13 o superior. La demo de Cloudflare Workers requiere Node.js 22 o 24 actualizado. Jev requiere Node.js 22.19 o superior. Whaticket requiere Node.js 20.6 o superior.
 
 Demos con recorrido ejecutable, y qué hace cada una:
 
@@ -70,6 +72,7 @@ Demos con recorrido ejecutable, y qué hace cada una:
 | [`company-brain`](videos/company-brain) | `npm start` desde `demo/` y el recorrido en la interfaz | configura proyectos y participantes, sincroniza Gmail y aprueba propuestas para crear o actualizar issues; seguimiento automático opcional |
 | [`cloudflare-workers`](videos/cloudflare-workers) | configurar D1 y ejecutar `npm run dev` desde `demo/` | crear enlaces cortos con una API TypeScript y desplegarla con Wrangler |
 | [`jev`](videos/jev) | `npm ci` y `npm start` desde `demo/` | inspeccionar solicitudes, enviar casos y medir un lote de 100 reportes con concurrencia limitada |
+| [`whaticket`](videos/whaticket) | `npm run me`, `npm run send` y `npm run reply` desde `demo/` | comprobar el token y enviar o responder un WhatsApp con la API REST de Whaticket |
 
 Los números que verás publicados salen de ejecuciones registradas y están marcados como tales. La generación es probabilística: **tu corrida dará algo distinto**, y esa es justamente la razón de que cada demo traiga su propio evaluador.
 
