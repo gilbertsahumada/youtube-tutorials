@@ -18,7 +18,7 @@ Este repositorio publica los recursos de los videos de IA en Producción. Antes 
 - Comprueba la instalación y los comandos adecuados al cambio. Distingue pruebas realizadas, resultados esperados y pasos que requieren una cuenta o recursos externos.
 - Conserva los lockfiles de las demos. Excluye `node_modules`, estado local, archivos temporales, secretos y configuraciones privadas. Los ejemplos de variables contienen solo valores de ensayo.
 - Antes de publicar, revisa el diff y los enlaces relativos. No incluyas archivos ajenos a la tarea, capturas o PDFs internos sin autorización.
-- Trabaja en una rama `codex/<tema>` y prepara el PR desde la base correcta, sin arrastrar commits de otro tema. Haz push y abre el PR cuando esté autorizado; no lo mezcles automáticamente.
+- Trabaja en una rama con el nombre del tema (`<tema>`, sin prefijos) y prepara el PR desde la base correcta, sin arrastrar commits de otro tema. Haz push y abre el PR cuando esté autorizado; no lo mezcles automáticamente.
 - No afirmes que un recurso ya está publicado, desplegado o disponible en la academia si todavía no lo está. Informa el resultado real de la validación y el enlace del PR cuando exista.
 
 ## Reglas para borrar worktrees
