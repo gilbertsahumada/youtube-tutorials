@@ -19,6 +19,6 @@ Aplica este flujo al repositorio `youtube-tutorials`. Las reglas compartidas est
 
 - Ejecuta las comprobaciones apropiadas sobre la carpeta entregada. Una validación histórica puede conservarse como evidencia identificada; no la presentes como una prueba nueva de archivos que cambiaron.
 - Revisa que los enlaces relativos resuelvan, que los comandos partan del directorio indicado y que no se publique estado local, dependencias instaladas o secretos. Los guiones privados y PDFs ajenos no entran por accidente en el PR.
-- Si la rama actual pertenece a otro tema, prepara el cambio desde la base adecuada en una rama `codex/` separada. Inspecciona el diff y agrega solo los archivos del trabajo.
+- Si la rama actual pertenece a otro tema, prepara el cambio desde la base adecuada en una rama separada con el nombre del tema, sin prefijos. Inspecciona el diff y agrega solo los archivos del trabajo.
 - La solicitud de un recurso no autoriza por sí sola publicaciones externas. Si el usuario ya pidió el PR o autorizó la publicación, completa commit, push y creación del PR sin volver a pedir permiso. No mezcles el PR.
 - Al entregar, enlaza la carpeta, el README y el PR que exista; indica qué se verificó y cualquier paso pendiente relevante.
