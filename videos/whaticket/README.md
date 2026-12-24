@@ -1,6 +1,6 @@
 # API de WhatsApp para desarrolladores con Whaticket
 
-Envía un WhatsApp desde tu propio código con la API REST de Whaticket: creas un token, lo pruebas en la documentación, haces el primer envío con cURL y después lo llevas a un proyecto de Node.
+Envía un WhatsApp desde tu propio código con la API REST de Whaticket: creas un token, lo pruebas en la documentación, haces los envíos con cURL y después los llevas a un script de Node.
 
 La API también gestiona chats y contactos, mueve chats en el Kanban y consulta informes. Esta guía cubre el envío y la respuesta de mensajes. Incluye los comandos, los archivos completos y el resultado que debes comprobar en cada etapa, así que puedes seguirla sin ver el video.
 
@@ -10,15 +10,23 @@ La API también gestiona chats y contactos, mueve chats en el Kanban y consulta 
 | [2. Probar en la documentación](#etapa-2-probar-en-la-documentación) | `GET /me` desde la documentación y desde cURL | La clave funciona |
 | [3. Copiar los IDs](#etapa-3-copiar-los-ids) | `GET /connections` y las demás rutas de IDs | Tienes el `connectionId` |
 | [4. Primer envío con cURL](#etapa-4-primer-envío-con-curl) | `POST /messages` | El mensaje llega al teléfono de prueba |
-| [5. Variantes del envío](#etapa-5-variantes-del-envío) | Varios contactos, archivos, chat organizado | Cada cuerpo de ejemplo |
-| [6. Enviar o responder](#etapa-6-enviar-o-responder) | `POST /tickets/{ticketId}/messages` | La respuesta llega sin consumir créditos |
-| [7. Proyecto de Node](#etapa-7-el-mismo-envío-desde-un-proyecto-de-node) | Los mismos envíos desde código, con la clave en `.env` | `npm run me`, `send` y `reply` |
+| [5. Variantes del envío](#etapa-5-variantes-del-envío) | Varios contactos, una imagen, chat asignado a un departamento | `messages scheduled` en cada envío |
+| [6. Script de Node](#etapa-6-el-mismo-envío-desde-un-script-de-node) | Un solo archivo, `send.mjs`, con la clave en `.env` | `200 {"message":"messages scheduled"}` |
+| [7. Enviar o responder](#etapa-7-enviar-o-responder) | `POST /tickets/{ticketId}/messages` | La respuesta llega sin consumir créditos |
+| [8. Proyecto de Node](#etapa-8-un-proyecto-de-node-con-envío-y-respuesta) | Los mismos envíos desde código, con la clave en `.env` | `npm run me`, `send` y `reply` |
 
 ## Qué necesitas
 
 - Una cuenta de Whaticket con una conexión **WhatsApp QR Code** activa. No hace falta configurar la API de Meta: [cómo conectar WhatsApp QR Code](https://help.whaticket.com/es/articles/20867-como-conectar-whatsapp-qr-code-a-whaticket).
 - Un segundo teléfono para recibir los mensajes de prueba.
 - `curl` y Node.js 20.6 o superior.
+
+Los comandos están escritos para Bash o Zsh (macOS, Linux o WSL). Ejecútalos en la misma terminal, porque cada etapa reutiliza las variables que guardaste con `export`. Para usar los archivos incluidos, clona el repositorio y entra a esta carpeta:
+
+```bash
+git clone https://github.com/gilbertsahumada/youtube-tutorials.git
+cd youtube-tutorials/videos/whaticket
+```
 
 ## Base y autenticación
 
@@ -33,7 +41,16 @@ La API también gestiona chats y contactos, mueve chats en el Kanban y consulta 
 ## Etapa 1: crear el token
 
 1. En Whaticket, entra a **Integraciones > Tokens > Nuevo token**.
-2. Elige un perfil con solo los permisos que necesitas. Para enviar mensajes: **Crear** e **Iniciar** en **Campañas**. Para responder chats: ver chats.
+2. Elige un perfil con solo los permisos que necesitas. Se editan en **Equipo > Perfiles y permisos**:
+
+   | Para | Permiso |
+   | --- | --- |
+   | Listar conexiones | Ver conexiones (`connections:view`) |
+   | Enviar mensajes | **Crear** e **Iniciar** en **Campañas** (`campaigns:create` y `campaigns:start`) |
+   | Subir una imagen o un archivo | **Crear** en **Campañas** (`campaigns:create`) |
+   | Listar departamentos y usuarios | `queues:view` y `users:view` |
+   | Responder chats | Ver chats |
+
 3. Copia la clave. No vuelve a aparecer.
 4. Guárdala en una variable de entorno de tu terminal, sin escribirla en ningún archivo que vayas a compartir:
 
@@ -70,62 +87,174 @@ curl https://api.whaticket.com/api/v1/connections \
   -H "Authorization: Bearer $WHATICKET_TOKEN"
 ```
 
+Resultado esperado:
+
+```json
+{"connections":[{"id":"ID_DE_LA_CONEXION","name":"WhatsApp Connection","status":"CONNECTED","channel":"WHATSAPP"}]}
+```
+
+Si responde `{"error":"ERR_INSUFFICIENT_PERMISSION","data":{}}`, al perfil del token le falta el permiso de conexiones. Agrégalo en **Equipo > Perfiles y permisos** y repite el comando: no hace falta crear otro token.
+
+Guarda el `id` de la conexión y tus números de prueba en variables, para no copiarlos en cada comando:
+
+```bash
+export CONN="ID_DE_LA_CONEXION"
+export N1="5491199999999"
+export N2="5491188888888"
+```
+
+Los números van solo con dígitos, con código de país y sin `+`. `N2` se usa en la etapa 5; si no quieres escribirle a otra persona, repite el tuyo.
+
 ## Etapa 4: primer envío con cURL
 
-Reemplaza `ID_DE_LA_CONEXION` y el número. `number` va solo con dígitos, con código de país y sin `+`.
+Usa las variables de la etapa 3. En `'$CONN'` y `'$N1'`, las comillas simples cierran el texto del JSON para que la terminal ponga el valor de la variable.
 
 ```bash
 curl -X POST https://api.whaticket.com/api/v1/messages \
   -H "Authorization: Bearer $WHATICKET_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"connectionId":"ID_DE_LA_CONEXION","messages":[{"number":"5491199999999","name":"María López","body":"Hola, María. Recibimos tu pedido."}]}'
+  -d '{"connectionId":"'$CONN'","messages":[{"number":"'$N1'","name":"Prueba 1","body":"Hola, este mensaje sale desde la API."}]}'
 ```
 
-Resultado esperado: una respuesta 200 y el mensaje en el teléfono de prueba. Cada mensaje puede tardar hasta 120 segundos, y el envío aparece en **Campañas**.
+Resultado esperado:
+
+```json
+{"message":"messages scheduled"}
+```
+
+`scheduled` significa que el envío quedó programado, no que ya se entregó. Cada mensaje puede tardar hasta 120 segundos y el envío aparece en **Campañas**, donde puedes ver su estado.
+
+Si responde `ERR_INSUFFICIENT_PERMISSION`, activa **Crear** e **Iniciar** en **Campañas** en el perfil del token y repite el envío. La documentación de cada ruta indica los permisos que pide.
 
 ## Etapa 5: variantes del envío
 
 Todas usan el mismo `POST /messages`.
 
-**El mismo texto a varios contactos:** `globalBody` en la raíz y en `messages` solo `number` y `name`. `globalVariables` rellena `{{1}}`, `{{2}}`.
+### 5.1 El mismo texto a varios contactos
 
-```json
-{
-  "connectionId": "ID_DE_LA_CONEXION",
-  "globalBody": "Hola, tu pedido ya salió.",
-  "messages": [
-    { "number": "5491199999999", "name": "María López" },
-    { "number": "5491188888888", "name": "Juan Pérez" }
-  ]
-}
-```
-
-**Archivos:** sube el archivo con `POST /medias` como `multipart/form-data`, en el campo `media`. La respuesta trae un `mediaKey`, que se envía con `mediaType` (`image`, `audio`, `video` o `document`).
+`globalBody` va en la raíz y en `messages` quedan solo `number` y `name`:
 
 ```bash
+curl -X POST https://api.whaticket.com/api/v1/messages \
+  -H "Authorization: Bearer $WHATICKET_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"connectionId":"'$CONN'","globalBody":"Hola, este mensaje les llega a los dos.","messages":[{"number":"'$N1'","name":"Prueba 1"},{"number":"'$N2'","name":"Prueba 2"}]}'
+```
+
+`globalVariables` rellena `{{1}}`, `{{2}}`.
+
+### 5.2 Una imagen
+
+Descarga una imagen de ejemplo y súbela con `POST /medias`, en el campo `media`:
+
+```bash
+curl -L -o foto.jpg https://picsum.photos/600
+
 curl -X POST https://api.whaticket.com/api/v1/medias \
   -H "Authorization: Bearer $WHATICKET_TOKEN" \
-  -F "media=@factura.pdf"
+  -F "media=@foto.jpg"
 ```
 
-**Abrir el chat ya organizado y actualizar el contacto:** `ticketData` asigna estado, agente, departamento y etapa del Kanban. `contactData` crea o actualiza el contacto en el mismo envío.
+La respuesta trae, entre otros campos:
 
 ```json
-{
-  "connectionId": "ID_DE_LA_CONEXION",
-  "messages": [{
-    "number": "5491199999999",
-    "name": "María López",
-    "body": "Hola, María. Un asesor te escribe en un momento.",
-    "ticketData": { "status": "open", "userId": "ID_AGENTE", "queueId": "ID_DEPARTAMENTO", "kanbanColumnId": "ID_ETAPA" },
-    "contactData": { "email": "maria@ejemplo.com", "force": true }
-  }]
-}
+{"mediaId":"ID_DEL_ARCHIVO","mediaType":"image","originalFilename":"foto.jpg","mediaKey":"ID_DE_LA_EMPRESA/foto_abc123.jpg"}
 ```
+
+Copia el valor de **`mediaKey`**, no el de `mediaId`: es el campo que pide el envío. También viene un `tempUrl` con un enlace firmado al archivo; no lo publiques.
+
+```bash
+export MEDIA="pega-aqui-el-mediaKey"
+```
+
+Comprueba con `echo $MEDIA` que quedó tu valor y envía:
+
+```bash
+curl -X POST https://api.whaticket.com/api/v1/messages \
+  -H "Authorization: Bearer $WHATICKET_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"connectionId":"'$CONN'","messages":[{"number":"'$N1'","name":"Prueba 1","body":"Te mando una imagen.","mediaKey":"'$MEDIA'","mediaType":"image"}]}'
+```
+
+`messages scheduled` no confirma que el `mediaKey` sea correcto: comprueba que la imagen llegó al teléfono. Para otros archivos, cambia `mediaType` a `audio`, `video` o `document`.
+
+### 5.3 Abrir el chat en un departamento y con un agente
+
+Lista los departamentos y los usuarios:
+
+```bash
+curl https://api.whaticket.com/api/v1/queues \
+  -H "Authorization: Bearer $WHATICKET_TOKEN"
+
+curl https://api.whaticket.com/api/v1/users \
+  -H "Authorization: Bearer $WHATICKET_TOKEN"
+```
+
+Guarda el `id` de cada uno:
+
+```bash
+export QUEUE="ID_DEL_DEPARTAMENTO"
+export AGENT="ID_DEL_USUARIO"
+```
+
+`ticketData` asigna estado, departamento y agente. `contactData` crea o actualiza el contacto en el mismo envío:
+
+```bash
+curl -X POST https://api.whaticket.com/api/v1/messages \
+  -H "Authorization: Bearer $WHATICKET_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"connectionId":"'$CONN'","messages":[{"number":"'$N2'","name":"Prueba 2","body":"Hola, un asesor te escribe en un momento.","ticketData":{"status":"open","queueId":"'$QUEUE'","userId":"'$AGENT'","force":true},"contactData":{"email":"prueba2@ejemplo.com","force":true}}]}'
+```
+
+Resultado esperado: `{"message":"messages scheduled"}` y, cuando sale el mensaje, el chat abierto en ese departamento y asignado a ese agente. Con `kanbanColumnId` dentro de `ticketData` también eliges la etapa del Kanban.
 
 `status` acepta `pending`, `open` o `closed` (por defecto `closed`). En un chat que ya existe, `ticketData` se aplica solo con `"force": true`.
 
-## Etapa 6: enviar o responder
+## Etapa 6: el mismo envío desde un script de Node
+
+[`send.mjs`](send.mjs) hace el envío de la etapa 4 con `fetch`, sin instalar dependencias:
+
+```javascript
+const payload = {
+  connectionId: process.env.CONN,
+  messages: [{ number: process.env.N1, name: "Prueba 1", body: "Hola, este mensaje sale desde Node." }],
+};
+
+console.log(JSON.stringify(payload));
+
+const res = await fetch("https://api.whaticket.com/api/v1/messages", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.WHATICKET_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify(payload),
+});
+
+console.log(res.status, await res.text());
+```
+
+Copia la plantilla y completa `.env` con tu clave, el ID de la conexión y tu número de prueba:
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Qué es |
+| --- | --- |
+| `WHATICKET_TOKEN` | La clave del token de la etapa 1 |
+| `CONN` | El ID de la conexión de la etapa 3 |
+| `N1` | El número de prueba |
+
+`.env` está en `.gitignore`: no lo subas a un repositorio. Ejecuta:
+
+```bash
+node --env-file=.env send.mjs
+```
+
+Resultado esperado: el cuerpo enviado y `200 {"message":"messages scheduled"}`. El script imprime el número de destino; si grabas o compartes la pantalla, tápalo. Las variables que ya exportaste en la terminal tienen prioridad sobre las de `.env`.
+
+## Etapa 7: enviar o responder
 
 | | `POST /messages` | `POST /tickets/{ticketId}/messages` |
 | --- | --- | --- |
@@ -147,9 +276,9 @@ curl -X POST https://api.whaticket.com/api/v1/tickets/ID_DEL_CHAT/messages \
   -d '{"body":"Gracias por escribir."}'
 ```
 
-## Etapa 7: el mismo envío desde un proyecto de Node
+## Etapa 8: un proyecto de Node con envío y respuesta
 
-Construimos un proyecto pequeño, sin dependencias, que hace lo mismo que los cURL anteriores. La clave vive en `.env` y nunca en el código. Necesitas Node.js 20.6 o superior, que ya trae `fetch` y la opción `--env-file`:
+Construimos un proyecto pequeño, sin dependencias, que separa el cliente de la API y suma la respuesta a un chat. La clave vive en `.env` y nunca en el código. Necesitas Node.js 20.6 o superior, que ya trae `fetch` y la opción `--env-file`:
 
 ```bash
 node --version
@@ -157,7 +286,7 @@ node --version
 
 Si prefieres ejecutar la versión terminada que viene en el repositorio, sigue el [README de la demo](demo/README.md): contiene los mismos archivos que construimos aquí.
 
-### 7.1 Crear el proyecto
+### 8.1 Crear el proyecto
 
 En una carpeta nueva, fuera del repositorio:
 
@@ -189,7 +318,7 @@ Crea `package.json`:
 
 `--env-file=.env` carga las variables de `.env` antes de ejecutar cada script.
 
-### 7.2 Configurar la clave sin publicarla
+### 8.2 Configurar la clave sin publicarla
 
 Crea `.gitignore`, para que `.env` nunca llegue a un repositorio:
 
@@ -217,7 +346,7 @@ Cópiala y completa `.env` con tu clave, el `connectionId` de la etapa 3 y tu n�
 cp .env.example .env
 ```
 
-### 7.3 El cliente de la API
+### 8.3 El cliente de la API
 
 Crea `src/client.js`. Arma cada solicitud con la URL base y el encabezado `Authorization`, convierte la respuesta en JSON cuando puede y lanza un error con el código HTTP cuando la API responde con error:
 
@@ -287,7 +416,7 @@ export function cleanNumber(raw) {
 
 `cleanNumber` deja solo los dígitos: `+54 9 11 9999-9999` se envía como `5491199999999`.
 
-### 7.4 Comprobar el token
+### 8.4 Comprobar el token
 
 Crea `src/me.js`:
 
@@ -312,7 +441,7 @@ npm run me
 
 Resultado esperado: el mismo JSON que devolvió `GET /me` en la etapa 2. Si ves `Falta la variable WHATICKET_TOKEN`, revisa que `.env` exista y que ejecutas el comando desde la carpeta del proyecto.
 
-### 7.5 Listar los IDs
+### 8.5 Listar los IDs
 
 Crea `src/ids.js`. Recorre las cuatro rutas de la etapa 3 y, si el token no tiene el permiso de alguna, lo informa y sigue con la siguiente:
 
@@ -362,7 +491,7 @@ npm run ids
 
 Resultado esperado: una línea por conexión, departamento, usuario y tablero, con su ID; debajo de cada tablero, sus etapas. Copia el ID de tu conexión WhatsApp en `WHATICKET_CONNECTION_ID` si todavía no lo hiciste.
 
-### 7.6 Enviar el mensaje
+### 8.6 Enviar el mensaje
 
 Crea `src/send.js`. Es el mismo `POST /messages` de la etapa 4:
 
@@ -407,9 +536,9 @@ npm run send -- 5491199999999 "María López" "Hola, María. Recibimos tu pedido
 
 Resultado esperado: el cuerpo enviado y `Respuesta 200`. El mensaje llega al teléfono de prueba en hasta 120 segundos y el envío aparece en **Campañas**. Sin argumentos, `npm run send` usa `TEST_NUMBER` y un texto de ejemplo.
 
-### 7.7 Responder un chat existente
+### 8.7 Responder un chat existente
 
-Crea `src/reply.js`. Hace las dos llamadas de la etapa 6: busca el chat por número y lo responde:
+Crea `src/reply.js`. Hace las dos llamadas de la etapa 7: busca el chat por número y lo responde:
 
 ```javascript
 // Paso 4: responder un chat que ya existe, sin consumir créditos.
@@ -485,14 +614,17 @@ whaticket-demo/
 ## Problemas frecuentes
 
 - **401:** la clave es incorrecta o el token fue eliminado.
-- **403:** el perfil del token no tiene el permiso de esa ruta.
+- **403 o `ERR_INSUFFICIENT_PERMISSION`:** el perfil del token no tiene el permiso de esa ruta. Agrégalo en **Equipo > Perfiles y permisos**.
+- **La imagen no llega:** revisa que `MEDIA` tenga el `mediaKey` de la respuesta, no el `mediaId` ni el texto de ejemplo.
 - **El mensaje no llega enseguida:** puede tardar hasta 120 segundos. Revisa el estado en **Campañas** y que la conexión QR siga conectada.
 - **`ERR_REPLY_WINDOW_CLOSED`:** el contacto no escribió en los últimos 7 días. Usa `POST /messages`.
 - **El número no se encuentra:** escríbelo solo con dígitos y con código de país.
 
 ## Validación
 
-Los archivos de la etapa 7 son los mismos de [`demo/`](demo/README.md). Los cinco archivos de `src/` pasan `node --check` y los cuatro scripts se probaron con Node 22 contra una API simulada en local: cuerpo enviado, limpieza del número, rutas sin permiso, ventana de 7 días cerrada, chat inexistente y clave inválida.
+Los comandos de las etapas 2 a 6 se ejecutaron en Bash y Zsh, y `send.mjs` con Node, contra una API simulada en local: se comprobaron las rutas, el JSON que arma cada variable y la subida del archivo. No se comprobó con esa simulación la entrega real de los mensajes.
+
+Los archivos de la etapa 8 son los mismos de [`demo/`](demo/README.md). Los cinco archivos de `src/` pasan `node --check` y los cuatro scripts se probaron con Node 22 contra una API simulada en local: cuerpo enviado, limpieza del número, rutas sin permiso, ventana de 7 días cerrada, chat inexistente y clave inválida.
 
 Los envíos reales requieren tu cuenta de Whaticket y una conexión WhatsApp QR Code; los resultados esperados de cada etapa describen lo que debes ver.
 
